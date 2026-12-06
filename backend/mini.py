@@ -24,10 +24,16 @@ if not UPLOAD_DIR.is_absolute():
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 app = Flask(__name__)
-app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv(
-    "DATABASE_URL",
+database_url = os.getenv("DATABASE_URL") or (
     "mysql+pymysql://chatgenz_user:change_this_password@127.0.0.1:3306/chat_genz"
 )
+
+if database_url.startswith("postgres://"):
+    database_url = database_url.replace("postgres://", "postgresql+psycopg://", 1)
+elif database_url.startswith("postgresql://"):
+    database_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+
+app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY", "dev-only-change-this-secret")
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=12)
@@ -84,6 +90,12 @@ class Message(db.Model):
         return {"id": self.id, "sender": self.sender.username,
                 "recipient": self.recipient.username, "body": self.body,
                 "created_at": self.created_at.isoformat() if self.created_at else None}
+
+
+# Create missing database tables without deleting existing data.
+with app.app_context():
+    db.create_all()
+
 
 def error(message, status=400):
     return jsonify({"error": message}), status

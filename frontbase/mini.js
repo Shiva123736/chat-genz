@@ -1,5 +1,5 @@
 // Set this to your deployed HTTPS API URL when publishing.
-const API_BASE = "http://127.0.0.1:5000/api";
+const API_BASE = "https://chat-genz-3.onrender.com/api";
 const API_ORIGIN = API_BASE.replace(/\/api\/?$/, "");
 const $ = (id) => document.getElementById(id);
 let token = localStorage.getItem("cg_token") || "";
